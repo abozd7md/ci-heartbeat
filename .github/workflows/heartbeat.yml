@@ -1,0 +1,29 @@
+name: heartbeat
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: say when this ran
+        run: |
+          echo "utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "runner: $RUNNER_OS $RUNNER_ARCH"
+      - name: show the toolchain
+        run: |
+          python3 -V
+          ffmpeg -version | head -1 || echo "ffmpeg: not on this runner"
+      - name: record the run
+        run: |
+          python3 -c "import json,datetime;json.dump({'ran_at':datetime.datetime.utcnow().isoformat()+'Z'},open('beat.json','w'))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beat
+          path: beat.json
